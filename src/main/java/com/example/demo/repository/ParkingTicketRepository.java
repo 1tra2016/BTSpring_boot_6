@@ -31,4 +31,12 @@ public interface ParkingTicketRepository extends JpaRepository<ParkingTicket, Lo
             @Param("startOfDay") LocalDateTime startOfDay,
             @Param("endOfDay") LocalDateTime endOfDay
     );
+
+    @Query("""
+        SELECT COUNT(t)
+        FROM ParkingTicket t
+        WHERE t.zone.id = :zoneId
+        AND t.checkOutTime IS NULL
+    """)
+    Long countActiveTicketsByZoneId(Long zoneId);
 }
