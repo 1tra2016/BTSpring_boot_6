@@ -5,6 +5,7 @@ import com.example.demo.dto.response.TicketResponse;
 import com.example.demo.dto.response.TicketSummaryResponse;
 import com.example.demo.dto.wrapper.PageResponse;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface ParkingTicketService {
@@ -13,12 +14,13 @@ public interface ParkingTicketService {
 
     TicketResponse checkOut(Long vehicleId);
 
-    PageResponse<TicketResponse> getPagedTickets(
-            int page,
-            int size,
-            String sortBy,
-            String direction
-    );
-
     List<TicketSummaryResponse> getTodaySummary();
+
+    PageResponse<TicketResponse> getTicketHistory(
+            String licensePlate,
+            LocalDateTime fromDate,
+            LocalDateTime toDate,
+            int page,
+            int size
+    );
 }

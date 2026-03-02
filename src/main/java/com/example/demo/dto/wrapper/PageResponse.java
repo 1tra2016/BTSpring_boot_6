@@ -5,6 +5,8 @@ import java.util.List;
 
 @Getter
 @Setter
+@AllArgsConstructor
+@NoArgsConstructor
 public class PageResponse<T> {
 
     private List<T> items;

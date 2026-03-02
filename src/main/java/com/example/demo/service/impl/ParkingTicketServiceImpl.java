@@ -90,51 +90,6 @@ public class ParkingTicketServiceImpl implements ParkingTicketService {
     }
 
     @Override
-    public PageResponse<TicketResponse> getPagedTickets(
-            int page,
-            int size,
-            String sortBy,
-            String direction
-    ) {
-
-        Sort sort = Sort.unsorted();
-
-        if (sortBy != null && !sortBy.isEmpty()) {
-            Sort.Direction dir = Sort.Direction.ASC;
-
-            if ("desc".equalsIgnoreCase(direction)) {
-                dir = Sort.Direction.DESC;
-            }
-
-            sort = Sort.by(dir, sortBy);
-        }
-
-        Pageable pageable = PageRequest.of(page, size, sort);
-
-        Page<ParkingTicket> ticketPage = parkingTicketRepository.findAll(pageable);
-
-        List<TicketResponse> items = ticketPage.getContent()
-                .stream()
-                .map(ticket -> new TicketResponse(
-                        ticket.getId(),
-                        ticket.getVehicle().getLicensePlate(),
-                        ticket.getZone().getName(),
-                        ticket.getCheckInTime(),
-                        ticket.getCheckOutTime()
-                ))
-                .toList();
-
-        // 4️⃣ Build PageResponse
-        PageResponse<TicketResponse> response = new PageResponse<>();
-        response.setItems(items);
-        response.setPage(ticketPage.getNumber());
-        response.setSize(ticketPage.getSize());
-        response.setTotalPages(ticketPage.getTotalPages());
-
-        return response;
-    }
-
-    @Override
     public List<TicketSummaryResponse> getTodaySummary() {
 
         LocalDate today = LocalDate.now();
@@ -145,4 +100,46 @@ public class ParkingTicketServiceImpl implements ParkingTicketService {
         return parkingTicketRepository
                 .findTodayTicketSummary(startOfDay, endOfDay);
     }
+
+    @Override
+    public PageResponse<TicketResponse> getTicketHistory(
+            String licensePlate,
+            LocalDateTime fromDate,
+            LocalDateTime toDate,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(page, size);
+
+        if (fromDate == null) {
+            fromDate = LocalDateTime.of(2000,1,1,0,0);
+        }
+
+        if (toDate == null) {
+            toDate = LocalDateTime.now();
+        }
+
+        if (licensePlate != null && licensePlate.trim().isEmpty()) {
+            licensePlate = null;
+        }
+
+        Page<TicketResponse> ticketPage =
+                parkingTicketRepository.findHistoryFullFilter(
+                        licensePlate,
+                        fromDate,
+                        toDate,
+                        pageable
+                );
+
+        return new PageResponse<>(
+                ticketPage.getContent(),
+                ticketPage.getNumber(),
+                ticketPage.getSize(),
+                ticketPage.getTotalElements(),
+                ticketPage.getTotalPages(),
+                ticketPage.isLast()
+        );
+    }
+
 }
