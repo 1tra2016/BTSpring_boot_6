@@ -1,12 +1,34 @@
 package com.example.demo.repository;
 
+import com.example.demo.dto.response.TicketSummaryResponse;
 import com.example.demo.models.ParkingTicket;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 public interface ParkingTicketRepository extends JpaRepository<ParkingTicket, Long> {
 
     Optional<ParkingTicket>
     findTopByVehicleIdAndCheckOutTimeIsNullOrderByCheckInTimeDesc(Long vehicleId);
+
+    @Query("""
+    SELECT new com.example.demo.dto.response.TicketSummaryResponse(
+        t.id,
+        t.vehicle.licensePlate,
+        t.zone.name,
+        t.checkInTime,
+        t.checkOutTime
+    )
+    FROM ParkingTicket t
+    WHERE t.checkInTime >= :startOfDay
+      AND t.checkInTime < :endOfDay
+""")
+    List<TicketSummaryResponse> findTodayTicketSummary(
+            @Param("startOfDay") LocalDateTime startOfDay,
+            @Param("endOfDay") LocalDateTime endOfDay
+    );
 }

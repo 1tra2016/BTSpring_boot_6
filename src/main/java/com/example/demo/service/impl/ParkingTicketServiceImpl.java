@@ -2,10 +2,11 @@ package com.example.demo.service.impl;
 
 import com.example.demo.dto.request.TicketRequest;
 import com.example.demo.dto.response.TicketResponse;
+import com.example.demo.dto.response.TicketSummaryResponse;
 import com.example.demo.dto.wrapper.PageResponse;
 import com.example.demo.models.*;
 import com.example.demo.repository.*;
-import com.example.demo.service.ParkingService;
+import com.example.demo.service.ParkingTicketService;
 import jakarta.transaction.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -13,24 +14,25 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
-public class ParkingServiceImpl implements ParkingService {
+public class ParkingTicketServiceImpl implements ParkingTicketService {
 
     private final VehicleRepository vehicleRepository;
     private final ZoneRepository zoneRepository;
-    private final ParkingTicketRepository ticketRepository;
+    private final ParkingTicketRepository parkingTicketRepository;
 
-    public ParkingServiceImpl(
+    public ParkingTicketServiceImpl(
             VehicleRepository vehicleRepository,
             ZoneRepository zoneRepository,
-            ParkingTicketRepository ticketRepository
+            ParkingTicketRepository parkingTicketRepository
     ) {
         this.vehicleRepository = vehicleRepository;
         this.zoneRepository = zoneRepository;
-        this.ticketRepository = ticketRepository;
+        this.parkingTicketRepository = parkingTicketRepository;
     }
 
     @Override
@@ -54,7 +56,7 @@ public class ParkingServiceImpl implements ParkingService {
 
         zone.setOccupiedSpots(zone.getOccupiedSpots() + 1);
 
-        ticketRepository.save(ticket);
+        parkingTicketRepository.save(ticket);
 
         return new TicketResponse(
                 ticket.getId(),
@@ -69,7 +71,7 @@ public class ParkingServiceImpl implements ParkingService {
     @Transactional
     public TicketResponse checkOut(Long vehicleId) {
 
-        ParkingTicket ticket = ticketRepository
+        ParkingTicket ticket = parkingTicketRepository
                 .findTopByVehicleIdAndCheckOutTimeIsNullOrderByCheckInTimeDesc(vehicleId)
                 .orElseThrow(() -> new RuntimeException("No active ticket found"));
 
@@ -109,7 +111,7 @@ public class ParkingServiceImpl implements ParkingService {
 
         Pageable pageable = PageRequest.of(page, size, sort);
 
-        Page<ParkingTicket> ticketPage = ticketRepository.findAll(pageable);
+        Page<ParkingTicket> ticketPage = parkingTicketRepository.findAll(pageable);
 
         List<TicketResponse> items = ticketPage.getContent()
                 .stream()
@@ -130,5 +132,17 @@ public class ParkingServiceImpl implements ParkingService {
         response.setTotalPages(ticketPage.getTotalPages());
 
         return response;
+    }
+
+    @Override
+    public List<TicketSummaryResponse> getTodaySummary() {
+
+        LocalDate today = LocalDate.now();
+
+        LocalDateTime startOfDay = today.atStartOfDay();
+        LocalDateTime endOfDay = today.plusDays(1).atStartOfDay();
+
+        return parkingTicketRepository
+                .findTodayTicketSummary(startOfDay, endOfDay);
     }
 }
